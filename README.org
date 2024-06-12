@@ -42,6 +42,23 @@ https://arxiv.org/abs/2002.07951
 **** T. J. Green, G. Karvounarakis, and V. Tannen. Provenance semirings
 https://www.semanticscholar.org/paper/Provenance-semirings-Green-Karvounarakis/67f5dd72f7d53a2a60857dc57a0ac88f58d04b9b
 **** TOI: Union Of Conjunctive Queries (UCQ)? https://www.google.com/url?sa=t&rct=j&q=&esrc=s&source=web&cd=&ved=2ahUKEwiV6vj36LTuAhVikIsKHQAxAXsQFjABegQICBAC&url=http%3A%2F%2Fpages.cs.wisc.edu%2F~paris%2Fcs784-s17%2Flectures%2Flecture1.pdf&usg=AOvVaw0XAV3uEM2Air5TQ8AP3_vC
+**** DataLog
+DataFun A Functional Datalog
+https://scholar.google.no/scholar?hl=no&as_sdt=0%2C5&as_vis=1&q=datafun&btnG=
 
 ** Geometric algegra
 http://www.faculty.luther.edu/~macdonal/GA&GC.pdf
+
+** Coordination free algorithms
+*** Building on Quicksand
+https://www.google.com/url?sa=t&rct=j&q=&esrc=s&source=web&cd=&ved=2ahUKEwi0kZ7MqMPuAhUliIsKHTY5C5YQFjAAegQIAhAC&url=https%3A%2F%2Fdsf.berkeley.edu%2Fcs286%2Fpapers%2Fquicksand-cidr2009.pdf&usg=AOvVaw0zb479m_Or8Yuw3gB009Qo
+*** CRDTs Convergent Replicated Data Type
+https://scholar.google.no/scholar?q=a+comprehensive+study+of+convergent+and+commutative+replicated+data+types&hl=no&as_sdt=0&as_vis=1&oi=scholart
+*** Cloudburst: Stateful Functions-as-a-Service
+https://arxiv.org/abs/2001.04592
+** HOGWILD!: A Lock-Free Approach to Parallelizing Stochastic Gradient Descent
+https://arxiv.org/abs/1106.5730
+** Taming the Wild: A Unified Analysis of Hogwild!-Style Algorithms
+https://arxiv.org/abs/1506.06438
+Galaxy Property: supermartingale (monotonicity (non increasing) expectations)
+** Correspondence: Obliviousness? in coordination free and monotonicity context
