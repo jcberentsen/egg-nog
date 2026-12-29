@@ -1,11 +1,11 @@
-use crate::language::GaRules;
+use crate::language::{GaEGraph, GaRules, invertible};
 use egg::rewrite as rw;
-use egg::{EGraph, Id, Subst, SymbolLang, Var};
+use egg::{Id, Subst, Var};
 
 use crate::ring:: { ring_rules };
 
 /// Holds when `var` is a number or one of the scalar names, s and t.
-fn is_scalar(var: &str) -> impl Fn(&mut EGraph<SymbolLang, ()>, Id, &Subst) -> bool + use<> {
+fn is_scalar(var: &str) -> impl Fn(&mut GaEGraph, Id, &Subst) -> bool + use<> {
     let var: Var = var.parse().unwrap();
     move |egraph, _, subst| {
         egraph[subst[var]].nodes.iter().any(|n| {
@@ -19,6 +19,7 @@ fn is_scalar(var: &str) -> impl Fn(&mut EGraph<SymbolLang, ()>, Id, &Subst) -> b
  * Geometric Algebra (GAS) language
  * s,t are scalars, and so are numbers: only these commute with everything
  * other lowercase letters (a,b,c .. u,v,w) are vectors
+ * x,y,z are vectors that are not zero, so they have an inverse
  * All uppercase are Multivectors
  * e0,e1,e3.... are basis vectors |e_n| = 1
  * e01, e02, e12, e_m_n are bivectors
@@ -47,10 +48,10 @@ pub fn gas_rules() -> GaRules {
     rw!("hat_cancel"; "(hat ?a ?a)" => "0"),
 
     // Vector inverse
-    rw!("vector_inverse"; "(inv ?v)" => "(* (inv (dot ?v ?v)) ?v)"),
-    rw!("vector_invmag2"; "(inv (dot ?v ?v))" => "(invmag2 ?v)"),
-    rw!("vector_toinv_l"; "(* (invmag2 ?v) ?v)" => "(inv ?v)"),
-    rw!("vector_toinv_r"; "(* ?v (invmag2 ?v))" => "(inv ?v)"),
+    rw!("vector_inverse"; "(inv ?v)" => "(* (inv (dot ?v ?v)) ?v)" if invertible("?v")),
+    rw!("vector_invmag2"; "(inv (dot ?v ?v))" => "(invmag2 ?v)" if invertible("?v")),
+    rw!("vector_toinv_l"; "(* (invmag2 ?v) ?v)" => "(inv ?v)" if invertible("?v")),
+    rw!("vector_toinv_r"; "(* ?v (invmag2 ?v))" => "(inv ?v)" if invertible("?v")),
     ];
     rules.extend(extra);
     rules
@@ -60,7 +61,7 @@ egg::test_fn! { add_commute, gas_rules(), "(+ a b)" =>  "(+ b a)"}
 egg::test_fn! { right_unit, gas_rules(), "(* b 1)" =>  "b"}
 egg::test_fn! { left_unit, gas_rules(), "(* 1 b)" =>  "b"}
 egg::test_fn! { cancel, gas_rules(), "(- a a)" =>  "0"}
-egg::test_fn! { cancel_inv, gas_rules(), "(* a (inv a))" =>  "1"}
+egg::test_fn! { cancel_inv, gas_rules(), "(* x (inv x))" =>  "1"}
 
 egg::test_fn! { dist1_g1, gas_rules(), "(* A (+ B C))" => "(+ (* A B) (* A C))" }
 egg::test_fn! { dist2_g1, gas_rules(), "(* (+ B C) A)" => "(+ (* B A) (* C A))" }
@@ -76,10 +77,10 @@ egg::test_fn! { vector_product_fundamental, gas_rules(), "(* u v)"=> "(+ (dot u 
 egg::test_fn! { product_cancel, gas_rules(), "(- (* a a) (* a a))"=> "0"}
 egg::test_fn! { inv_cancel, gas_rules(), "(* (inv 2) (- a a))"=> "0"}
 egg::test_fn! { hat_cancel, gas_rules(), "(hat a a)"=> "0"}
-egg::test_fn! { vector_inverse, gas_rules(), "(inv v)" => "(* (invmag2 v) v)"}
+egg::test_fn! { vector_inverse, gas_rules(), "(inv x)" => "(* (invmag2 x) x)"}
 
-egg::test_fn! { challenging, gas_rules(), "(* (inv (dot v v)) v)" => "(inv v))" }
-egg::test_fn! { challenging_scalar_commute, gas_rules(), "(* v (inv (dot v v)))" => "(inv v))" }
+egg::test_fn! { challenging, gas_rules(), "(* (inv (dot x x)) x)" => "(inv x)" }
+egg::test_fn! { challenging_scalar_commute, gas_rules(), "(* x (inv (dot x x)))" => "(inv x)" }
 // We probably need to add Analysis about scalars, vectors, multivectors, even, odd
 
 #[cfg(test)]
@@ -89,11 +90,16 @@ mod tests {
 
     /// Whether the rules make two expressions equal within a bounded run.
     fn proves(a: &str, b: &str) -> bool {
-        let a: RecExpr<SymbolLang> = a.parse().unwrap();
-        let b: RecExpr<SymbolLang> = b.parse().unwrap();
+        proves_beside(a, a, b)
+    }
+
+    /// The same, with a further expression in the e-graph.
+    fn proves_beside(other: &str, a: &str, b: &str) -> bool {
+        let parse = |s: &str| -> RecExpr<SymbolLang> { s.parse().unwrap() };
         let runner = Runner::default()
-            .with_expr(&a)
-            .with_expr(&b)
+            .with_expr(&parse(a))
+            .with_expr(&parse(b))
+            .with_expr(&parse(other))
             .with_iter_limit(8)
             .with_node_limit(20_000)
             .with_time_limit(std::time::Duration::from_secs(20))
@@ -126,8 +132,28 @@ mod tests {
     }
 
     #[test]
-    fn inverse_rules_hold_for_any_vector_name() {
-        assert!(proves("(inv u)", "(* (invmag2 u) u)"));
-        assert!(proves("(* u (inv (dot u u)))", "(inv u)"));
+    fn inverse_rules_hold_for_any_nonzero_vector() {
+        assert!(proves("(inv y)", "(* (invmag2 y) y)"));
+        assert!(proves("(* z (inv (dot z z)))", "(inv z)"));
+    }
+
+    #[test]
+    fn only_what_has_an_inverse_is_cancelled() {
+        assert!(proves("(* (* x y) (inv (* x y)))", "1"));
+        assert!(proves("(inv (inv (* 2 x)))", "(* 2 x)"));
+        // v may be zero, and so may a sum
+        assert!(!proves("(* v (inv v))", "1"));
+        assert!(!proves("(inv (inv v))", "v"));
+        assert!(!proves("(* (+ x y) (inv (+ x y)))", "1"));
+        assert!(!proves("(inv v)", "(* (inv (dot v v)) v)"));
+        assert!(!proves("(inv (dot v v))", "(invmag2 v)"));
+        assert!(!proves("(* (invmag2 v) v)", "(inv v)"));
+        assert!(!proves("(* v (invmag2 v))", "(inv v)"));
+    }
+
+    #[test]
+    fn an_inverse_of_zero_does_not_make_zero_equal_one() {
+        assert!(!proves_beside("(* 0 (inv 0))", "0", "1"));
+        assert!(!proves_beside("(* (inv (- a a)) (- a a))", "0", "1"));
     }
 }

@@ -1,9 +1,9 @@
 use egg::rewrite as rw;
 
-use crate::language::GaRules;
+use crate::language::{GaRules, invertible};
 
 use crate::abelian::*;
-use crate::group::*;
+use crate::monoid::monoid_mul_rules;
 
 /**
  * Ring rules (Not commutative on *)
@@ -13,8 +13,14 @@ use crate::group::*;
 #[rustfmt::skip]
 pub fn ring_rules() -> GaRules {
     let mut rules = abelian_group_rules();
-    rules.extend(group_mul_rules()); // or monoid_mul_rules skips mul inverse?
+    rules.extend(monoid_mul_rules()); // not group_mul_rules: 0 has no inverse
     let extra = vec![
+    // Inverses, only of what is known to have one
+    rw!("ring_mul_inverse_l"; "(* ?a (inv ?a))" => "1" if invertible("?a")),
+    rw!("ring_mul_inverse_r"; "(* (inv ?a) ?a)" => "1" if invertible("?a")),
+    rw!("ring_double_inverse"; "(inv (inv ?a))" => "?a" if invertible("?a")),
+    rw!("ring_div_is_inverse"; "(/ ?a ?b)" => "(* ?a (inv ?b))"),
+
     // Multiplication is distributive with regard to addition
     rw!("ring_distr-l"; "(* ?a (+ ?b ?c) )" => "(+ (* ?a ?b) (* ?a ?c))"),
     rw!("ring_distr-r"; "(* (+ ?b ?c) ?a )" => "(+ (* ?b ?a) (* ?c ?a))"),
