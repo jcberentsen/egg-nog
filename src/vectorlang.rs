@@ -29,14 +29,14 @@ pub struct ConstantFold;
 impl Analysis<Lang> for ConstantFold {
     type Data = Option<Scalar>;
 
-    fn merge(&self, to: &mut Self::Data, from: Self::Data) -> bool {
-        if let (Some(c1), Some(c2)) = (to.as_ref(), from.as_ref()) {
-            assert_eq!(c1, c2);
-        }
-        merge_if_different(to, to.or(from))
+    fn merge(&mut self, to: &mut Self::Data, from: Self::Data) -> DidMerge {
+        merge_option(to, from, |c1, c2| {
+            assert_eq!(*c1, c2);
+            DidMerge(false, false)
+        })
     }
 
-    fn make(egraph: &EGraph, enode: &Lang) -> Self::Data {
+    fn make(egraph: &mut EGraph, enode: &Lang, _id: Id) -> Self::Data {
         let x = |i: &Id| egraph[*i].data;
         Some(match enode {
             Lang::Scalar(c) => *c,
@@ -49,10 +49,9 @@ impl Analysis<Lang> for ConstantFold {
     }
 
     fn modify(egraph: &mut EGraph, id: Id) {
-        let class = &mut egraph[id];
-        if let Some(c) = class.data {
+        if let Some(c) = egraph[id].data {
             let added = egraph.add(Lang::Scalar(c));
-            let (id, _did_something) = egraph.union(id, added);
+            egraph.union(id, added);
             // to not prune, comment this out
             // egraph[id].nodes.retain(|n| n.is_leaf());
 
