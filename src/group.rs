@@ -20,13 +20,14 @@ use crate::monoid::{monoid_add_rules, monoid_mul_rules};
 pub fn group_add_rules() -> GaRules {
     let mut rules = monoid_add_rules();
     rules.extend(vec![
-    rw!("group_add_inverse"; "(+ ?a (neg ?a))" => "0" ),
     rw!("group_minus_is_negation"; "(- ?a ?b)" => "(+ ?a (neg ?b))"),
     rw!("group_unary_minus_is_negation"; "(- ?a)" => "(neg ?a)"),
 
     rw!("group_inverse_l"; "(+ ?a (neg ?a))" => "0"),
     rw!("group_inverse_r"; "(+ (neg ?a) ?a)" => "0"),
-    rw!("group_double_neg"; "(neg (neg ?a))" => "?a"), // inverse is unique - also see ring_double_neg
+    rw!("group_double_neg"; "(neg (neg ?a))" => "?a"), // inverse is unique - also see the test double_neg in ring.rs
+    rw!("group_neg_zero"; "(neg 0)" => "0"),
+    rw!("group_neg_sum"; "(neg (+ ?a ?b))" => "(+ (neg ?b) (neg ?a))"), // turns the order around
     ]);
     rules
 }
@@ -50,6 +51,8 @@ pub fn group_mul_rules() -> GaRules {
     rw!("group_mul_inverse_r"; "(* (inv ?a) ?a)" => "1" ),
     rw!("group_div_is_inverse"; "(/ ?a ?b)" => "(* ?a (inv ?b))"),
     rw!("group_double_inverse"; "(inv (inv ?a))" => "?a"), // inv is unique
+    rw!("group_inverse_one"; "(inv 1)" => "1"),
+    rw!("group_inverse_product"; "(inv (* ?a ?b))" => "(* (inv ?b) (inv ?a))"), // turns the order around
     ];
     rules.extend(extra);
     rules

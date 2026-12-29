@@ -4,10 +4,12 @@
 * DONE Investigate dead_code warnings (why so wrong?)
 * TODO Implement a Misc language
 ** TODO Simple vectors and scalars
-* TODO Fix the inv inv test
+* DONE Fix the inv inv test
 ** TODO ring can do double neg via mul, can inv go via ^ ?
 ** TODO Where does inv belong? Group(*,1,inv) or in Field?
 * TODO Add some Analysis
+** DONE What is known to have an inverse (Invertible in language.rs)
+** TODO Scalars, vectors, multivectors, even, odd
 * TODO Add CostFunction
 * DONE Make lib for real
 * TODO Investigate Rust profiling

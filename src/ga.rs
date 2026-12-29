@@ -4,26 +4,44 @@ use egg::{Id, Subst, Var};
 
 use crate::ring:: { ring_rules };
 
-/// Holds when `var` is a number or one of the scalar names, s and t.
+/// Holds when `var` is a number, a magnitude or one of the scalar names, s and t.
 fn is_scalar(var: &str) -> impl Fn(&mut GaEGraph, Id, &Subst) -> bool + use<> {
     let var: Var = var.parse().unwrap();
     move |egraph, _, subst| {
         egraph[subst[var]].nodes.iter().any(|n| {
             let op = n.op.as_str();
-            n.children.is_empty() && (op == "s" || op == "t" || op.parse::<f64>().is_ok_and(f64::is_finite))
+            match n.children.len() {
+                0 => op == "s" || op == "t" || op.parse::<f64>().is_ok_and(f64::is_finite),
+                1 => op == "magnitude" || op == "mag2",
+                _ => false,
+            }
+        })
+    }
+}
+
+/// Holds when `var` is one of the vector names: a lowercase letter other than s and t.
+fn is_vector(var: &str) -> impl Fn(&mut GaEGraph, Id, &Subst) -> bool + use<> {
+    let var: Var = var.parse().unwrap();
+    move |egraph, _, subst| {
+        egraph[subst[var]].nodes.iter().any(|n| {
+            let op = n.op.as_str();
+            n.children.is_empty() && op.len() == 1 && op.as_bytes()[0].is_ascii_lowercase() && op != "s" && op != "t"
         })
     }
 }
 
 /**
  * Geometric Algebra (GAS) language
- * s,t are scalars, and so are numbers: only these commute with everything
- * other lowercase letters (a,b,c .. u,v,w) are vectors
+ * What the rules know about names:
+ * s,t and numbers are scalars. Only these commute with everything
  * x,y,z are vectors that are not zero, so they have an inverse
+ * other lowercase letters (a,b,c .. u,v,w) are vectors, which may be zero
+ *
+ * Only a convention, no rule depends on it:
  * All uppercase are Multivectors
- * e0,e1,e3.... are basis vectors |e_n| = 1
+ * e0,e1,e2.... are basis vectors |e_n| = 1
  * e01, e02, e12, e_m_n are bivectors
- * I is the 'end?' e012
+ * I is the pseudoscalar e012
 */
 #[rustfmt::skip]
 pub fn gas_rules() -> GaRules {
@@ -32,10 +50,14 @@ pub fn gas_rules() -> GaRules {
     let extra = vec![
     rw!("double"; "(+ ?a ?a)" => "(* 2 ?a)"),
     // contraction
-    rw!("contraction"; "(sqr ?a)" => "(sqr (magnitude ?a))"), // magnitude is scalar!
+    rw!("square"; "(sqr ?a)" => "(* ?a ?a)"),
+    rw!("square_collect"; "(* ?a ?a)" => "(sqr ?a)"),
+    rw!("contraction"; "(sqr ?a)" => "(sqr (magnitude ?a))" if is_vector("?a")), // magnitude is scalar!
+    rw!("magnitude_squared"; "(sqr (magnitude ?a))" => "(mag2 ?a)"),
 
     // Vector fundamental
     rw!("vector_product"; "(* ?a ?b)" => "(+ (dot ?a ?b) (hat ?a ?b))"),
+    rw!("dot_self"; "(dot ?a ?a)" => "(* ?a ?a)"),
     rw!("vector_commutative_dot"; "(dot ?a ?b)" => "(dot ?b ?a)"),
 
     // scalars commute with everything
@@ -47,7 +69,7 @@ pub fn gas_rules() -> GaRules {
     rw!("hat_reverse"; "(hat ?a ?b)" => "(hat (neg ?b) ?a)"),
     rw!("hat_cancel"; "(hat ?a ?a)" => "0"),
 
-    // Vector inverse
+    // Vector inverse, only of what is known to have one
     rw!("vector_inverse"; "(inv ?v)" => "(* (inv (dot ?v ?v)) ?v)" if invertible("?v")),
     rw!("vector_invmag2"; "(inv (dot ?v ?v))" => "(invmag2 ?v)" if invertible("?v")),
     rw!("vector_toinv_l"; "(* (invmag2 ?v) ?v)" => "(inv ?v)" if invertible("?v")),
@@ -70,8 +92,8 @@ egg::test_fn! { dist_g1_scalar2, gas_rules(),  "(* A (* s B))" => "(* s (* A B))
 egg::test_fn! { assoc, gas_rules(), "(* A (* B C))" => "(* (* A B) C)"}
 
 egg::test_fn! { vector_metric1, gas_rules(), "(* a a)" => "(dot a a)" }
-//egg::test_fn! { vector_metric2, gas_rules(), "(dot a a)" => "(sqr (magnitude a))"}
-//egg::test_fn! { vector_metric3, gas_rules(), "(dot a a)" => "(mag2 a)" }
+egg::test_fn! { vector_metric2, gas_rules(), "(dot a a)" => "(sqr (magnitude a))"}
+egg::test_fn! { vector_metric3, gas_rules(), "(dot a a)" => "(mag2 a)" }
 
 egg::test_fn! { vector_product_fundamental, gas_rules(), "(* u v)"=> "(+ (dot u v) (hat u v))"}
 egg::test_fn! { product_cancel, gas_rules(), "(- (* a a) (* a a))"=> "0"}
@@ -82,6 +104,7 @@ egg::test_fn! { vector_inverse, gas_rules(), "(inv x)" => "(* (invmag2 x) x)"}
 egg::test_fn! { challenging, gas_rules(), "(* (inv (dot x x)) x)" => "(inv x)" }
 egg::test_fn! { challenging_scalar_commute, gas_rules(), "(* x (inv (dot x x)))" => "(inv x)" }
 // We probably need to add Analysis about scalars, vectors, multivectors, even, odd
+// So far there is one for what has an inverse: Invertible in language.rs
 
 #[cfg(test)]
 mod tests {

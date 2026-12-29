@@ -5,6 +5,7 @@ use crate::ring:: { ring_rules };
 
 /**
  * Field is Ring + multiplicative commutativity
+ * x, y and z stand for numbers that are not zero
  * NOTE: The geometric algebra is _not_ a field.
  * Geometric Algebra is OVER a Vectorspace of a Field
 */
@@ -13,11 +14,7 @@ pub fn field_rules() -> GaRules {
     let mut rules = ring_rules();
     let extra = vec![
     rw!("field_mul_commutative"; "(* ?a ?b)" => "(* ?b ?a)" ),
-
-    rw!("field_multiplicative_inverse"; "(* ?a (inv ?a))" => "1"), // from group_mul_rules
-
-    rw!("monoid_unit"; "(* ?a 1)" => "?a"), // sufficient due to commutativity
-    rw!("mul_identity"; "(* ?a 0)" => "0"), // sufficient due to commutativity
+    // The units, 0 and the inverses are in ring_rules. An inverse is only of what is known not to be 0
     ];
     rules.extend(extra);
     rules

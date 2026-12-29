@@ -9,11 +9,11 @@ Algebra G^n is extension of the inner product space R^n
 Identity: 1
 
 Noncommutative
-Scalars: a, b, c TODO latex
+Scalars: s, t and numbers TODO latex
 Multivectors: A,B,C
-Vectors: u, v, w
+Vectors: other lowercase letters, such as u, v, w. x, y, z are vectors that are not zero
 
-Vector inverse: (inv v) =? (* (magnitude v) v)
+Vector inverse, for a vector that is not zero: (inv x) = (* (invmag2 x) x), x divided by its squared length
 ** Implementing a Geometric Algebra System (GAS) using egg
 *** See how far we can go with SymbolLang
 **** We may want to separate scalars, vectors, multivectors
